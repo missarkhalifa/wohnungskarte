@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><circle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%232b6fd6%22/></svg>">
+<title>Wohnungskarte Hamburg</title>
+<link rel="stylesheet" href="vendor/leaflet.css?v=2b9c91cc38">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--line:#e6e6e2;--A:#2e9d3a;--B:#2b6fd6;--C:#ee8a12;--accent:#111;--sheet:0px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--text);background:var(--bg);-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));background:#fff;border-bottom:1px solid var(--line);z-index:5}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em}
+header .meta{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap}
+header .meta b{color:var(--text);font-weight:600}
+.seg{display:none;background:var(--bg);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:7px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+main{flex:1 1 auto;display:flex;min-height:0;position:relative}
+#side{width:400px;flex:0 0 400px;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);min-height:0}
+.tools{display:flex;gap:6px;padding:10px 12px 6px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;color:var(--text)}
+.chip.on{background:#111;color:#fff;border-color:#111}
+.tools .sort{margin-left:auto;font-size:12px;color:var(--muted)}
+#list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 12px 24px;flex:1 1 auto}
+.item{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;cursor:pointer;transition:box-shadow .15s,border-color .15s;position:relative}
+.item:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.item.sel{border-color:#111;box-shadow:0 0 0 1px #111}
+.item.heute{border-left:5px solid #111}
+.thumb{width:92px;height:92px;flex:0 0 92px;border-radius:10px;object-fit:cover;background:#ececea;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:11px;text-align:center}
+.item .body{min-width:0;flex:1}
+.row1{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+.badge{display:inline-block;font-size:11px;font-weight:700;color:#fff;border-radius:6px;padding:2px 6px;line-height:1.3}
+.kA{background:var(--A)}.kB{background:var(--B)}.kC{background:var(--C)}.kN{background:#111}
+.date{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.item.heute .date{color:#111;font-weight:700}
+.street{font-weight:650;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.district{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facts{font-size:13px;margin-top:5px;display:flex;gap:10px;flex-wrap:wrap}
+.facts b{font-weight:650}
+#mapwrap{flex:1 1 auto;position:relative;min-width:0}
+#map{position:absolute;inset:0;background:#e8e8e4}
+.legend{background:rgba(255,255,255,.95);padding:7px 9px;border-radius:8px;font-size:12px;line-height:1.6;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.pin{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+.pin.approx{border-style:dashed;border-color:#fff}
+.pin.neu{border:3px solid #fff;box-shadow:0 0 0 2px #111,0 1px 5px rgba(0,0,0,.6)}
+.pin.sel{transform:scale(1.25)}
+/* Detail-Panel */
+#panel{position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .25s ease;z-index:2000;display:flex;flex-direction:column}
+#panel.open{transform:translateX(0)}
+.phead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.phead .nav{display:flex;gap:4px;margin-left:auto;flex:0 0 auto}
+.iconbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#111}
+.pbody{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.gallery{position:relative;background:#ececea;aspect-ratio:4/3}
+.gallery img{width:100%;height:100%;object-fit:cover;display:block}
+.gallery .nofoto{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#999;font-size:14px}
+.gbtn{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:20px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.gbtn.prev{left:10px}.gbtn.next{right:10px}
+.gcount{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}
+.thumbs{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto}
+.thumbs img{width:64px;height:48px;object-fit:cover;border-radius:6px;opacity:.6;cursor:pointer;flex:0 0 auto}
+.thumbs img.on{opacity:1;outline:2px solid #111}
+.pinfo{padding:12px 16px}
+.pinfo h2{font-size:20px;margin:6px 0 2px;letter-spacing:-.01em}
+.pinfo .district{font-size:14px}
+table.kv{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+table.kv td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.kv td:first-child{color:var(--muted);width:38%;padding-right:10px}
+.einschaetzung{margin-top:14px;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45}
+.einschaetzung b{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.hinweis{margin-top:10px;font-size:13px;color:#7a5a00;background:#fff7df;border:1px solid #f0dfa0;border-radius:8px;padding:7px 10px}
+.cta{display:block;text-align:center;margin-top:16px;background:#111;color:#fff!important;text-decoration:none;padding:13px;border-radius:12px;font-weight:650;font-size:16px}
+.altlinks{margin-top:10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.altlinks a{color:#2b6fd6}
+.grabber{display:none}
+#err{display:none;padding:20px;color:#a00}
+@media (max-width:800px){
+  header{padding-left:12px;padding-right:12px;gap:8px}
+  header h1{font-size:16px}
+  .seg button{padding:6px 9px;font-size:13px}
+  .seg{flex:0 0 auto}
+  .seg{display:flex}
+  main{flex-direction:column}
+  #mapwrap{flex:0 0 46%;order:1}
+  #side{width:100%;flex:1 1 auto;order:2;border-right:0;border-top:1px solid var(--line)}
+  body.view-karte #side{display:none}
+  body.view-karte #mapwrap{flex:1 1 auto}
+  body.view-liste #mapwrap{display:none}
+  .thumb{width:80px;height:80px;flex-basis:80px}
+  #panel{top:auto;left:0;right:0;bottom:0;width:100%;height:88%;border-radius:18px 18px 0 0;transform:translateY(105%);box-shadow:0 -4px 24px rgba(0,0,0,.22);overflow:hidden}
+  #panel.open{transform:translateY(0)}
+  .grabber{display:block;width:40px;height:5px;border-radius:3px;background:#d0d0cc;margin:0 auto}
+  .phead{padding-top:6px;flex-wrap:wrap}
+  .phead .grabber{flex:0 0 100%}
+  .gallery{aspect-ratio:16/10}
+  .legend{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Wohnungskarte Hamburg</h1>
+    <div class="meta" id="meta">Lädt …</div>
+  </div>
+  <div class="seg" id="seg">
+    <button data-v="beide" class="on">Beides</button>
+    <button data-v="karte">Karte</button>
+    <button data-v="liste">Liste</button>
+  </div>
+</header>
+<main>
+  <section id="side">
+    <div class="tools">
+      <button class="chip on" data-f="alle">Alle</button>
+      <button class="chip" data-f="heute">Heute neu</button>
+      <button class="chip" data-f="A">A</button>
+      <button class="chip" data-f="B">B</button>
+      <button class="chip" data-f="C">C</button>
+      <span class="sort">neueste zuerst</span>
+    </div>
+    <div id="list"></div>
+    <div id="err"></div>
+  </section>
+  <section id="mapwrap"><div id="map"></div></section>
+  <aside id="panel" aria-hidden="true">
+    <div class="phead">
+      <div class="grabber"></div>
+      <button class="iconbtn" id="pclose" aria-label="Schließen">✕</button>
+      <span id="ptitle" style="font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:0"></span>
+      <div class="nav">
+        <button class="iconbtn" id="pprev" aria-label="Vorherige">‹</button>
+        <button class="iconbtn" id="pnext" aria-label="Nächste">›</button>
+      </div>
+    </div>
+    <div class="pbody" id="pbody"></div>
+  </aside>
+</main>
+<script src="vendor/leaflet.js?v=2b9c91cc38"></script>
+<script>
+(function(){
+"use strict";
+var V = (new URLSearchParams(location.search)).get("v") || "2b9c91cc38";
+var DATA = null, map = null, markers = {}, filter = "alle", current = null, photoIdx = 0;
+var $ = function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmtNum(n, d){if(n==null||n===""||isNaN(n))return "–";return Number(n).toLocaleString("de-DE",{minimumFractionDigits:d||0,maximumFractionDigits:d==null?1:d})}
+function fmtEur(n){if(n==null||n===""||isNaN(n))return "nicht angegeben";return Math.round(Number(n)).toLocaleString("de-DE")+" €"}
+function todayBerlin(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}}
+function dayDiff(a,b){return Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/86400000)}
+function dateLabel(fs){
+  if(!fs) return "";
+  var d = dayDiff(fs, todayBerlin());
+  if(d<=0) return "heute";
+  if(d===1) return "gestern";
+  var p = fs.split("-"); return p[2]+"."+p[1]+".";
+}
+function fmtDate(s){if(!s)return "";var p=s.split("-");return p[2]+"."+p[1]+"."+p[0]}
+function img(u){return u + (u.indexOf("?")<0?"?":"&") + "v=" + encodeURIComponent(V)}
+function visible(){
+  var rows = DATA.wohnungen;
+  if(filter==="heute") rows = rows.filter(function(r){return r.heute_neu});
+  else if(filter!=="alle") rows = rows.filter(function(r){return r.kategorie===filter});
+  return rows;
+}
+function katColor(r){return r.heute_neu ? "#111" : ({A:"#2e9d3a",B:"#2b6fd6",C:"#ee8a12"}[r.kategorie]||"#777")}
+
+function renderMeta(){
+  var n = DATA.wohnungen.length, nh = DATA.wohnungen.filter(function(r){return r.heute_neu}).length;
+  $("#meta").innerHTML = "Stand <b>"+esc(fmtDate(DATA.stand))+"</b> · <b>"+n+"</b> Wohnung"+(n===1?"":"en") + (nh ? " · <b>"+nh+" heute neu</b>" : "");
+}
+function renderList(){
+  var rows = visible(), el = $("#list");
+  if(!rows.length){el.innerHTML = '<p style="color:#777;padding:20px 4px">'+(DATA.wohnungen.length?'Keine Wohnung für diesen Filter.':'Zurzeit keine aktiven Wohnungen auf der Karte.')+'</p>';return}
+  el.innerHTML = rows.map(function(r){
+    var t = r.fotos && r.fotos.length ? '<img class="thumb" loading="lazy" src="'+esc(img(r.fotos[0].thumb||r.fotos[0].src))+'" alt="">' : '<div class="thumb">keine<br>Fotos</div>';
+    return '<article class="item'+(r.heute_neu?' heute':'')+(current===r.id?' sel':'')+'" data-id="'+esc(r.id)+'">'+t+
+      '<div class="body"><div class="row1"><span class="badge k'+esc(r.kategorie)+'">'+esc(r.kategorie)+'</span>'+
+      (r.heute_neu?'<span class="badge kN">heute neu</span>':'')+
+      '<span class="date">'+esc(dateLabel(r.first_seen))+'</span></div>'+
+      '<div class="street">'+esc(r.strasse)+'</div><div class="district">'+esc(r.stadtteil)+'</div>'+
+      '<div class="facts"><span><b>'+esc(fmtEur(r.warm))+'</b> warm</span><span>'+esc(fmtNum(r.m2))+' m²</span><span>'+esc(r.zimmer||"–")+' Zi.</span></div></div></article>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll(".item"), function(it){
+    it.addEventListener("click", function(){ openDetail(it.getAttribute("data-id"), true) });
+  });
+}
+function renderMarkers(){
+  var vis = {}; visible().forEach(function(r){vis[r.id]=1});
+  DATA.wohnungen.forEach(function(r){
+    var m = markers[r.id];
+    if(!vis[r.id]){ if(m && map.hasLayer(m)) map.removeLayer(m); return; }
+    if(!m){
+      if(r.lat==null||r.lon==null) return;
+      var approx = r.lage_genau===false;
+      var icon = L.divIcon({className:"", html:'<div class="pin'+(r.heute_neu?' neu':'')+(approx?' approx':'')+'" style="background:'+katColor(r)+'"><span>'+esc(r.score!=null?r.score:"")+'</span></div>', iconSize:[30,30], iconAnchor:[15,15]});
+      m = L.marker([r.lat, r.lon], {icon:icon, zIndexOffset: r.heute_neu?1000:0, title:r.strasse});
+      m.on("click", function(){ openDetail(r.id, false) });
+      markers[r.id] = m;
+    }
+    if(!map.hasLayer(m)) m.addTo(map);
+    var p = m.getElement() && m.getElement().querySelector(".pin");
+    if(p) p.classList.toggle("sel", current===r.id);
+  });
+}
+function fitAll(){
+  var pts = DATA.wohnungen.filter(function(r){return r.lat!=null}).map(function(r){return [r.lat,r.lon]});
+  if(pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.15), {maxZoom:15});
+  else map.setView([53.585, 9.995], 13);
+}
+function initMap(){
+  map = L.map("map", {zoomControl:true, tap:true});
+  // Nur Kachelanbieter ohne Schluessel: OpenStreetMap, openstreetmap.de, Esri (hellgrau).
+  // Faellt ein Anbieter aus (Ladefehler), wird automatisch der naechste verwendet.
+  var providers = [
+    {url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png", opt:{maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}},
+    {url:"https://tile.openstreetmap.de/{z}/{x}/{y}.png", opt:{maxZoom:18, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende (openstreetmap.de)'}},
+    {url:"https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", opt:{maxZoom:16, attribution:'Kacheln &copy; Esri'}}
+  ];
+  var pIdx = 0, tiles = null, tileErrors = 0, tilesOk = 0;
+  function useProvider(i){
+    if(i >= providers.length) return;
+    pIdx = i; tileErrors = 0; tilesOk = 0;
+    if(tiles) map.removeLayer(tiles);
+    var pr = providers[i];
+    tiles = L.tileLayer(pr.url, pr.opt);
+    tiles.on("tileload", function(){ tilesOk++; });
+    tiles.on("tileerror", function(){
+      tileErrors++;
+      if(tileErrors >= 3 && pIdx === i) useProvider(i+1);
+    });
+    tiles.addTo(map);
+    tiles.bringToBack();
+  }
+  useProvider(0);
+  window.__tileStatus = function(){ return {provider:pIdx, ok:tilesOk, errors:tileErrors}; };
+  if(DATA.grenze){
+    if(DATA.grenze.linie) L.polyline(DATA.grenze.linie, {color:"#d00", weight:3, opacity:.75}).addTo(map);
+    (DATA.grenze.verlaengerung||[]).forEach(function(l){ L.polyline(l, {color:"#d00", weight:2.5, opacity:.6, dashArray:"6 6"}).addTo(map); });
+  }
+  var lg = L.control({position:"bottomright"});
+  lg.onAdd = function(){ var d = L.DomUtil.create("div","legend"); d.innerHTML = '<i style="background:#2e9d3a"></i>A · <i style="background:#2b6fd6"></i>B · <i style="background:#ee8a12"></i>C<br><i style="background:#111;outline:1.5px solid #111;border:1.5px solid #fff"></i>schwarz = heute neu<br><span style="color:#d00;font-weight:700">━</span> Grenze Barmbeker Str.'; return d; };
+  lg.addTo(map);
+  fitAll();
+  setTimeout(function(){ map.invalidateSize(); }, 200);
+}
+function kv(k,v){ return '<tr><td>'+esc(k)+'</td><td>'+esc(v==null||v===""?"nicht angegeben":v)+'</td></tr>' }
+function renderPanel(r){
+  var f = r.fotos || [];
+  photoIdx = Math.min(photoIdx, Math.max(0, f.length-1));
+  var g = '<div class="gallery">';
+  if(f.length){
+    g += '<img id="gimg" src="'+esc(img(f[photoIdx].src))+'" alt="Foto">';
+    if(f.length>1){ g += '<button class="gbtn prev" id="gprev" aria-label="Vorheriges Foto">‹</button><button class="gbtn next" id="gnext" aria-label="Nächstes Foto">›</button>'; }
+    g += '<span class="gcount" id="gcount">'+(photoIdx+1)+' / '+f.length+'</span>';
+  } else g += '<div class="nofoto">Keine Fotos verfügbar – siehe Inserat</div>';
+  g += '</div>';
+  if(f.length>1){ g += '<div class="thumbs">'+f.map(function(p,i){return '<img data-i="'+i+'" class="'+(i===photoIdx?'on':'')+'" src="'+esc(img(p.thumb||p.src))+'" alt="">'}).join("")+'</div>'; }
+  var h = g + '<div class="pinfo"><div class="row1"><span class="badge k'+esc(r.kategorie)+'">Kategorie '+esc(r.kategorie)+(r.score!=null?' · '+esc(r.score)+'/10':'')+'</span>'+
+    (r.heute_neu?'<span class="badge kN">heute neu</span>':'')+'<span class="date">gefunden '+esc(fmtDate(r.first_seen))+' ('+esc(dateLabel(r.first_seen))+')</span></div>'+
+    '<h2>'+esc(r.strasse)+'</h2><div class="district">'+esc(r.stadtteil)+'</div>'+
+    '<table class="kv">'+
+    kv("Wohnfläche", r.m2!=null?fmtNum(r.m2)+" m²":null)+
+    kv("Zimmer", r.zimmer)+
+    kv("Kaltmiete", fmtEur(r.kalt))+
+    kv("Warmmiete", fmtEur(r.warm)+(r.warm_hinweis?" ("+r.warm_hinweis+")":""))+
+    kv("Stellplatz", r.stellplatz||"kein Stellplatz angegeben")+
+    kv("Einzug", r.einzug)+
+    kv("Zustand / Baujahr", r.zustand)+
+    kv("Balkon / Terrasse", r.balkon)+
+    kv("Ausstattung", r.ausstattung)+
+    kv("Anbieter", r.anbieter)+
+    '</table>'+
+    (r.lage_genau===false?'<div class="hinweis">Lage auf der Karte nur ungefähr'+(r.lage_hinweis?': '+esc(r.lage_hinweis):'')+'</div>':'')+
+    (r.kurz?'<div class="einschaetzung"><b>Einschätzung</b>'+esc(r.kurz)+'</div>':'')+
+    (r.url?'<a class="cta" href="'+esc(r.url)+'" target="_blank" rel="noopener">Zum Inserat ↗</a>':'')+
+    ((r.alternative_urls&&r.alternative_urls.length)?'<div class="altlinks">'+r.alternative_urls.map(function(u){return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u.replace(/^https?:\/\/(www\.)?/,"").split("/")[0])+' ↗</a>'}).join("")+'</div>':'')+
+    '</div>';
+  $("#pbody").innerHTML = h;
+  $("#pbody").scrollTop = 0;
+  $("#ptitle").textContent = r.strasse;
+  function show(i){ if(!f.length) return; photoIdx = (i+f.length)%f.length; var im=$("#gimg"); if(im) im.src = img(f[photoIdx].src); var c=$("#gcount"); if(c) c.textContent=(photoIdx+1)+" / "+f.length;
+    Array.prototype.forEach.call(document.querySelectorAll(".thumbs img"), function(t){ t.classList.toggle("on", +t.getAttribute("data-i")===photoIdx) }); }
+  var a=$("#gprev"), b=$("#gnext");
+  if(a) a.onclick=function(){show(photoIdx-1)}; if(b) b.onclick=function(){show(photoIdx+1)};
+  Array.prototype.forEach.call(document.querySelectorAll(".thumbs img"), function(t){ t.onclick=function(){show(+t.getAttribute("data-i"))} });
+  var gi=$("#gimg"), sx=null;
+  if(gi){ gi.addEventListener("touchstart",function(e){sx=e.touches[0].clientX},{passive:true}); gi.addEventListener("touchend",function(e){ if(sx==null) return; var dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>40) show(photoIdx+(dx<0?1:-1)); sx=null; }); }
+}
+function openDetail(id, fromList){
+  var r = DATA.wohnungen.filter(function(x){return x.id===id})[0]; if(!r) return;
+  if(current!==id) photoIdx = 0;
+  current = id;
+  renderPanel(r);
+  $("#panel").classList.add("open"); $("#panel").setAttribute("aria-hidden","false");
+  if(map && r.lat!=null){
+    if(fromList && window.innerWidth<=800 && document.body.classList.contains("view-liste")) setView("beide");
+    setTimeout(function(){ map.invalidateSize(); map.panTo([r.lat,r.lon], {animate:true}); }, 60);
+  }
+  renderList(); renderMarkers();
+  try{ history.replaceState(null, "", "#"+encodeURIComponent(id)); }catch(e){}
+}
+function closeDetail(){
+  current = null; $("#panel").classList.remove("open"); $("#panel").setAttribute("aria-hidden","true");
+  renderList(); renderMarkers();
+  try{ history.replaceState(null, "", location.pathname+location.search); }catch(e){}
+}
+function step(d){
+  var rows = visible(); if(!rows.length) return;
+  var i = rows.findIndex(function(r){return r.id===current});
+  i = (i + d + rows.length) % rows.length;
+  openDetail(rows[i].id, false);
+  var el = document.querySelector('.item[data-id="'+CSS.escape(rows[i].id)+'"]'); if(el) el.scrollIntoView({block:"nearest"});
+}
+function setView(v){
+  document.body.classList.remove("view-karte","view-liste");
+  if(v!=="beide") document.body.classList.add("view-"+v);
+  Array.prototype.forEach.call(document.querySelectorAll("#seg button"), function(b){ b.classList.toggle("on", b.getAttribute("data-v")===v) });
+  if(map) setTimeout(function(){ map.invalidateSize(); }, 50);
+}
+$("#pclose").onclick = closeDetail;
+$("#pprev").onclick = function(){step(-1)};
+$("#pnext").onclick = function(){step(1)};
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeDetail(); if($("#panel").classList.contains("open")){ if(e.key==="ArrowRight"&&e.target.tagName!=="INPUT"){} } });
+Array.prototype.forEach.call(document.querySelectorAll("#seg button"), function(b){ b.onclick=function(){ setView(b.getAttribute("data-v")) } });
+Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(b){ b.onclick=function(){ filter=b.getAttribute("data-f"); Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(x){x.classList.toggle("on", x===b)}); renderList(); renderMarkers(); } });
+window.addEventListener("resize", function(){ if(map) map.invalidateSize(); });
+
+fetch("daten.json?v="+encodeURIComponent(V)+"&t="+Date.now(), {cache:"no-store"}).then(function(res){ if(!res.ok) throw new Error("HTTP "+res.status); return res.json(); }).then(function(d){
+  DATA = d;
+  DATA.wohnungen = (d.wohnungen||[]).filter(function(r){ return r.status !== "vergeben"; });
+  DATA.wohnungen.sort(function(a,b){ return (b.first_seen||"").localeCompare(a.first_seen||"") || ((b.score||0)-(a.score||0)); });
+  renderMeta(); renderList();
+  try{ initMap(); renderMarkers(); }catch(e){ console.error(e); }
+  if(location.hash.length>1){ var id = decodeURIComponent(location.hash.slice(1)); if(DATA.wohnungen.some(function(r){return r.id===id})) openDetail(id,false); }
+}).catch(function(e){
+  $("#meta").textContent = "Daten konnten nicht geladen werden.";
+  var el=$("#err"); el.style.display="block"; el.textContent = "Fehler beim Laden der Wohnungsdaten ("+e.message+"). Bitte Seite neu laden.";
+});
+})();
+</script>
+</body>
+</html>
