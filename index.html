@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><circle cx=%228%22 cy=%228%22 r=%227%22 fill=%22%232b6fd6%22/></svg>">
 <title>Wohnungskarte Hamburg</title>
-<link rel="stylesheet" href="vendor/leaflet.css?v=63bfac4f76">
+<link rel="stylesheet" href="vendor/leaflet.css?v=afb0cdb28d">
 <style>
 :root{--bg:#f6f6f4;--card:#fff;--text:#1a1a1a;--muted:#6b6b6b;--line:#e6e6e2;--A:#2e9d3a;--B:#2b6fd6;--C:#ee8a12;--accent:#111;--sheet:0px}
 *{box-sizing:border-box}
@@ -142,11 +142,11 @@ table.kv td:first-child{color:var(--muted);width:38%;padding-right:10px}
     <div class="pbody" id="pbody"></div>
   </aside>
 </main>
-<script src="vendor/leaflet.js?v=63bfac4f76"></script>
+<script src="vendor/leaflet.js?v=afb0cdb28d"></script>
 <script>
 (function(){
 "use strict";
-var V = (new URLSearchParams(location.search)).get("v") || "63bfac4f76";
+var V = (new URLSearchParams(location.search)).get("v") || "afb0cdb28d";
 var DATA = null, map = null, markers = {}, filter = "alle", current = null, photoIdx = 0;
 var $ = function(s){return document.querySelector(s)};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
